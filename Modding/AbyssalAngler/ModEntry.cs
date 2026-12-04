@@ -11,7 +11,7 @@ namespace AbyssalAngler
         private const string RodLimitKey = "rod_limit_kg";
         private const string RodNameKey = "rod_name";
         private ModLog log;
-        private readonly System.Random random = new System.Random();
+        private static readonly System.Random Random = new System.Random();
 
         private static readonly Rod[] Rods =
         {
@@ -46,15 +46,16 @@ namespace AbyssalAngler
         public void OnEnable()
         {
             ModHelper.AddStartingScenario(ModId, ModId + ".angler", title: () => "深空钓客",
-                description: () => "猫娘商人留下一张四位数电话名片和一根普通钓鱼竿。以力量挑战巨物，钓鱼不消耗耐力。",
+                description: () => "猫娘商人留下一张四位数电话名片和一根普通钓鱼竿。��力量挑战巨物，钓鱼不消耗耐力。",
                 startWith: new Func<string>[] { () => "普通钓鱼竿（承重 10 kg）", () => "猫娘商人电话名片" },
-                onStart: GiveStarterKit,
-                tag: () => "深空垂钓", tagTone: StartingScenario.TagTone.Positive);
+                onStart: GiveStarterKit, tag: () => "深空垂钓",
+                tagTone: StartingScenario.TagTone.Warning);
 
-            ModHelper.AddDebugPanel(ModId, "angler", "深空钓客", new[] { "Fishing", "Shop" });
-            ModHelper.AddDebugFunction(ModId, "Fishing", "Open Fishing Ledger", OpenLedger);
-            ModHelper.AddDebugFunction(ModId, "Shop", "Open Tackle Shop", OpenShop);
-            log.Log("Prototype enabled for Probably Stolen 1.0.0.x / VERSION 100-REV13 target.");
+            // Use documented shared F9 categories rather than AddDebugPanel, which is not present
+            // in the user's installed game assembly.
+            ModHelper.AddDebugFunction(ModId, ModHelper.DEBUG_CATEGORY_SPECIAL, "Open Fishing Ledger", OpenLedger);
+            ModHelper.AddDebugFunction(ModId, ModHelper.DEBUG_CATEGORY_SPECIAL, "Open Tackle Shop", OpenShop);
+            log.Log("Prototype enabled for Probably Stolen VERSION 100-REV13 target.");
         }
 
         public void OnDisable()
@@ -71,13 +72,11 @@ namespace AbyssalAngler
                 Rod captured = rod;
                 directory.Add(captured.Id, () => CreateRod(captured));
             }
-
             directory.Add("merchant_card", CreateMerchantCard);
             directory.Add("fishing_ledger", CreateFishingLedger);
             directory.Add("strength_pill_50", () => CreatePill("strength_pill_50", "微力丹", 50));
             directory.Add("strength_pill_250", () => CreatePill("strength_pill_250", "聚力丹", 250));
             directory.Add("strength_pill_1000", () => CreatePill("strength_pill_1000", "巨力神丹", 1000));
-
             foreach (Fish fish in FishPool)
             {
                 Fish captured = fish;
@@ -86,7 +85,7 @@ namespace AbyssalAngler
             log.Log("Registered rods, pills, ledger, merchant card, and fish catalog.");
         }
 
-        private void GiveStarterKit()
+        private static void GiveStarterKit()
         {
             ModHelper.SetModDataInt(ModId, StrengthKey, 10);
             ModHelper.SetModDataInt(ModId, RodLimitKey, 10);
@@ -136,7 +135,7 @@ namespace AbyssalAngler
             GameItem item = ItemDirectory.CreateEmptyItem(fish.Id);
             item.name = fish.Name;
             item.shortDescription = "体重 " + weightKg.ToString("0.0") + " kg；重量越大越稀有。";
-            item.flavorText = "深空钓获。可保存、出售或加工成丹（加工功能后续完善）。";
+            item.flavorText = "深空钓获。鱼箱和丹药合成功能后续完善。";
             item.unitValue = Math.Max(1, (int)(weightKg * 2));
             item.SetGameItemType(TypeHelper.FOOD);
             return item;
@@ -147,7 +146,7 @@ namespace AbyssalAngler
             GameItem item = ItemDirectory.CreateEmptyItem("merchant_card");
             item.name = "猫娘商人电话名片";
             item.shortDescription = "四位数联络号码：" + new System.Random().Next(1000, 10000);
-            item.flavorText = "她说随时可以联系她，不过号码似乎每张名片都不一样。";
+            item.flavorText = "渔具商店常驻营业。";
             item.unitValue = 0;
             item.SetGameItemType(TypeHelper.TOOL);
             return item;
@@ -189,17 +188,15 @@ namespace AbyssalAngler
             int rodLimit = ModHelper.GetModDataInt(ModId, RodLimitKey, 10);
             Fish fish = ChooseFish();
             float weight = UnityEngine.Random.Range(fish.MinKg, fish.MaxKg);
-            int maxCatchable = Math.Min(strength, rodLimit);
-            if (weight > maxCatchable)
+            if (weight > Math.Min(strength, rodLimit))
             {
                 CustomUIManager.Window(ModId + ".catch_result", "鱼线绷断了", CustomUIManager.LAYER_PAPER)
                     .SetSize(360, 180).SetDraggable(true)
                     .AddLabel("咬钩的是「" + fish.Name + "」，约 " + weight.ToString("0.0") + " kg。")
-                    .AddLabel("需要力量与鱼竿承重都达到鱼的重量。此次未钓起；不消耗耐力。")
+                    .AddLabel("力量或鱼竿承重不足；此次未钓起���不消耗耐力。")
                     .AddButton("返回手册", OpenLedger).Show();
                 return;
             }
-
             GameItem catchItem = ModHelper.SpawnItem(ModId + "." + fish.Id);
             if (catchItem != null)
             {
@@ -217,48 +214,41 @@ namespace AbyssalAngler
             float total = 0f;
             foreach (Fish fish in FishPool) total += fish.Weight;
             float roll = UnityEngine.Random.Range(0f, total);
-            foreach (Fish fish in FishPool)
-            {
-                roll -= fish.Weight;
-                if (roll <= 0f) return fish;
-            }
+            foreach (Fish fish in FishPool) { roll -= fish.Weight; if (roll <= 0f) return fish; }
             return FishPool[0];
         }
 
-        private void OpenShop()
+        private static void OpenShop()
         {
             if (CustomUIManager.Instance == null) return;
             List<Rod> stock = new List<Rod>(Rods);
             for (int i = 0; i < stock.Count; i++)
             {
-                int j = random.Next(i, stock.Count);
+                int j = Random.Next(i, stock.Count);
                 Rod temp = stock[i]; stock[i] = stock[j]; stock[j] = temp;
             }
-            int offerCount = Math.Min(4, stock.Count);
             var window = CustomUIManager.Window(ModId + ".shop", "深空渔具商店", CustomUIManager.LAYER_PAPER)
                 .SetSize(480, 420).SetDraggable(true)
-                .AddLabel("常驻营业。本次库存随机刷新；价格以信用点结算。")
-                .AddLabel("丹药：微力丹 +50 kg / 1,000；聚力丹 +250 kg / 5,000；巨力神丹 +1,000 kg / 20,000。");
-            for (int i = 0; i < offerCount; i++)
+                .AddLabel("常驻营业。本次库存随机刷新；商品价格以信用点结算。")
+                .AddLabel("丹药按效果定价：每增加 1 kg 力量售价 20；最高 +1,000 kg / 20,000。");
+            for (int i = 0; i < Math.Min(4, stock.Count); i++)
             {
                 Rod rod = stock[i];
                 window.AddButton("购买 " + rod.Name + "（" + rod.Price + "）", () => BuyItem(rod.Id, rod.Price));
             }
-            window.AddButton("购买微力丹（1,000）", () => BuyItem("strength_pill_50", 1000));
-            window.AddButton("购买聚力丹（5,000）", () => BuyItem("strength_pill_250", 5000));
-            window.AddButton("购买巨力神丹（20,000）", () => BuyItem("strength_pill_1000", 20000));
+            window.AddButton("购买微力丹 +50 kg（1,000）", () => BuyItem("strength_pill_50", 1000));
+            window.AddButton("购买聚力丹 +250 kg（5,000）", () => BuyItem("strength_pill_250", 5000));
+            window.AddButton("购买巨力神丹 +1,000 kg（20,000）", () => BuyItem("strength_pill_1000", 20000));
             window.AddButton("重新进店刷新库存", OpenShop)
                 .AddButton("返回手册", OpenLedger).Show();
         }
 
         private static void BuyItem(string id, int price)
         {
-            // Public API exposes AddCredit but no documented balance getter. Do not debit blindly;
-            // a tested credit-balance check will be added after verifying the 100-Rev13 API.
             if (CustomUIManager.Instance == null) return;
             CustomUIManager.Window(ModId + ".purchase_note", "购买暂不可用", CustomUIManager.LAYER_PAPER)
                 .SetSize(400, 180).SetDraggable(true)
-                .AddLabel("商品价格已记录为 " + price + "。需要先用 VERSION 100-REV13 程序集确认信用点余额 API，避免错误扣款或负余额。")
+                .AddLabel("商品定价为 " + price + "。需先确认 VERSION 100-REV13 的信用点余额 API，避免错误扣款或负余额。")
                 .AddButton("返回商店", OpenShop).Show();
         }
 
@@ -267,7 +257,6 @@ namespace AbyssalAngler
             public readonly string Id; public readonly string Name; public readonly int MaxKg; public readonly int Price;
             public Rod(string id, string name, int maxKg, int price) { Id = id; Name = name; MaxKg = maxKg; Price = price; }
         }
-
         private sealed class Fish
         {
             public readonly string Id; public readonly string Name; public readonly float MinKg; public readonly float MaxKg; public readonly float Weight;
