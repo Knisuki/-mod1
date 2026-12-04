@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>abyssal_angler</ID>
+  <Name>深空钓客</Name>
+  <Author>Knisuki</Author>
+  <ModVersion>0.1.0</ModVersion>
+  <Description>独立钓鱼扩展：鱼竿、鱼类、力量丹药与随机刷新的渔具商店。</Description>
+  <GameVersions>
+    <Version>1.0.0</Version>
+  </GameVersions>
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>AbyssalAngler.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>
