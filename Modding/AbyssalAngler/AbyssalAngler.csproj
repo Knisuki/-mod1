@@ -16,7 +16,7 @@
     <Reference Include="0Harmony"><HintPath>$(ManagedDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\manifest.xml" Link="manifest.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="manifest.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckGameAssemblies" BeforeTargets="ResolveReferences">
     <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')" Text="Game assembly missing. Pass -p:GameDir=&quot;full path to Probably Stolen&quot;. Expected $(ManagedDir)\Assembly-CSharp.dll" />
@@ -24,7 +24,7 @@
   <Target Name="InstallMod" AfterTargets="Build" Condition="'$(InstallMod)' == 'true'">
     <MakeDir Directories="$(ModInstallDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModInstallDir)" />
-    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\manifest.xml" DestinationFolder="$(ModInstallDir)" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)manifest.xml" DestinationFolder="$(ModInstallDir)" />
     <Message Importance="high" Text="Installed Abyssal Angler into $(ModInstallDir)" />
   </Target>
 </Project>
